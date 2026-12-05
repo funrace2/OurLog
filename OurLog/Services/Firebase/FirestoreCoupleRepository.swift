@@ -118,7 +118,10 @@ final class FirestoreCoupleRepository: CoupleRepository {
     func saveCouple(_ couple: Couple) async throws {
         let ref = coupleRef(couple.id)
         let data = try coupleData(couple)
-        inBackground("커플 저장") { try await ref.setData(data, merge: true) }
+        // merge: true 는 안쪽 맵까지 합쳐서, 맵에서 빠진 키가 지워지지 않는다
+        // (날이 바뀌어도 어제의 todayCounts 가 남고, 벗긴 액세서리도 그대로 남았다).
+        // 보낸 필드만 통째로 바꾸고, 보내지 않은 필드는 그대로 둔다.
+        inBackground("커플 저장") { try await ref.setData(data, mergeFields: Array(data.keys)) }
     }
 
     func upsert<T: CoupleDocument>(_ item: T, coupleID: String) async throws {
